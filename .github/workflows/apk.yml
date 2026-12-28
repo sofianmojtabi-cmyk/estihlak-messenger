@@ -65,12 +65,27 @@ jobs:
           bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           apk="$(ls out/*.apk | head -1)"
           echo "APK: $apk"
-          "$bt/aapt2" dump badging "$apk" | grep -E "^package:|application-label|sdkVersion|targetSdkVersion|native-code" || true
-          dump="$("$bt/aapt2" dump resources "$apk")"
-          echo "$dump" | grep -A8 -E "string/(AppName|TelegramVersion)$" | head -60 || true
-          if ! echo "$dump" | grep -q "Sofian X Power"; then echo "ERROR: developer string missing from APK resources"; exit 1; fi
-          if ! echo "$dump" | grep -q "ECHANGETEC"; then echo "ERROR: app name missing from APK resources"; exit 1; fi
-          "$bt/apksigner" verify --print-certs "$apk" | head -12 || true
+          badging="$("$bt/aapt2" dump badging "$apk")"
+          echo "$badging" | grep -E "^package:|application-label|sdkVersion|targetSdkVersion|native-code" || true
+          echo "$badging" | grep -q "application-label:'ECHANGETEC'" || { echo "ERROR: launcher label is not ECHANGETEC"; exit 1; }
+          echo "$badging" | grep -q "name='com.sofianxpower.estihlak'" || { echo "ERROR: wrong package name"; exit 1; }
+          echo "$badging" | grep -q "native-code: 'arm64-v8a'" || { echo "ERROR: arm64 missing"; exit 1; }
+          # The app's own strings are compiled into assets/localization_<lang>.bin,
+          # not into the resource table, so verify them there.
+          echo "localization packs:"; unzip -Z1 "$apk" | grep '^assets/localization_.*\.bin$' || true
+          for f in $(unzip -Z1 "$apk" | grep '^assets/localization_.*\.bin$'); do
+            unzip -p "$apk" "$f" | grep -q "Sofian X Power" || { echo "ERROR: developer name missing in $f"; exit 1; }
+            unzip -p "$apk" "$f" | grep -q "Telegram API" || { echo "ERROR: Telegram API line missing in $f"; exit 1; }
+            if unzip -p "$apk" "$f" | grep -q "unofficial client using"; then echo "ERROR: old About wording still in $f"; exit 1; fi
+          done
+          unzip -p "$apk" assets/localization_ar.bin | grep -q "Sofian X Power" || { echo "ERROR: Arabic pack not branded"; exit 1; }
+          unzip -p "$apk" assets/localization_ar.bin | grep -q "ECHANGETEC" || { echo "ERROR: Arabic pack has no app name"; exit 1; }
+          echo "darija probes in ar pack:"
+          for probe in "واش بصح بغيتي تمسح" "عافاك" "دق على"; do
+            if unzip -p "$apk" assets/localization_ar.bin | grep -q "$probe"; then echo "  present: $probe"; else echo "ERROR: missing Darija string: $probe"; exit 1; fi
+          done
+          "$bt/apksigner" verify --print-certs "$apk" | head -8
+          "$bt/apksigner" verify --print-certs "$apk" | grep -q "CN=Sofian X Power" || { echo "ERROR: not signed by Sofian X Power"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:
