@@ -82,11 +82,19 @@ jobs:
             unzip -p "$apk" "$f" | grep -q "Telegram API" || { echo "ERROR: Telegram API line missing in $f"; exit 1; }
             if unzip -p "$apk" "$f" | grep -q "Telegram for Android"; then echo "ERROR: original version line still in $f"; exit 1; fi
           done
-          unzip -p "$apk" assets/localization_ar.bin | grep -q "ECHANGETEC" || { echo "ERROR: Arabic pack has no app name"; exit 1; }
-          echo "darija probes in ar pack:"
+          # Darija is its own locale, so it ships as its own pack. Arabic must stay stock.
+          unzip -Z1 "$apk" | grep -q '^assets/localization_ar_ma.bin$' || { echo "ERROR: no Darija pack assets/localization_ar_ma.bin"; exit 1; }
+          unzip -p "$apk" assets/localization_ar_ma.bin | grep -q "ECHANGETEC" || { echo "ERROR: Darija pack has no app name"; exit 1; }
+          echo "darija probes in ar_ma pack:"
           for probe in "واش بصح بغيتي تمسح" "عافاك" "دق على" "تيليفون"; do
-            if unzip -p "$apk" assets/localization_ar.bin | grep -q "$probe"; then echo "  present: $probe"; else echo "ERROR: missing Darija string: $probe"; exit 1; fi
+            if unzip -p "$apk" assets/localization_ar_ma.bin | grep -q "$probe"; then echo "  present: $probe"; else echo "ERROR: missing Darija string in ar_ma pack: $probe"; exit 1; fi
           done
+          echo "arabic pack must stay stock Arabic:"
+          unzip -p "$apk" assets/localization_ar.bin | grep -q "إعدادات" || { echo "ERROR: stock Arabic text missing from ar pack"; exit 1; }
+          for probe in "واش بصح بغيتي تمسح" "عافاك" "تيليفون"; do
+            if unzip -p "$apk" assets/localization_ar.bin | grep -q "$probe"; then echo "ERROR: Darija leaked into the Arabic pack: $probe"; exit 1; fi
+          done
+          echo "  ar pack is stock Arabic"
           "$bt/apksigner" verify --print-certs "$apk" | head -8
           "$bt/apksigner" verify --print-certs "$apk" | grep -q "CN=Sofian X Power" || { echo "ERROR: not signed by Sofian X Power"; exit 1; }
 
