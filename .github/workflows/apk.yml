@@ -45,6 +45,9 @@ jobs:
       - name: Apply branding
         run: python3 .github/rebrand.py
 
+      - name: Hide purchase surface and official Telegram links
+        run: python3 .github/cleanup.py
+
       - name: Apply Darija strings
         run: python3 .github/apply_darija.py
 
@@ -63,7 +66,10 @@ jobs:
           apk="$(ls out/*.apk | head -1)"
           echo "APK: $apk"
           "$bt/aapt2" dump badging "$apk" | grep -E "^package:|application-label|sdkVersion|targetSdkVersion|native-code" || true
-          "$bt/aapt2" dump resources "$apk" 2>/dev/null | grep -A3 -E "string/(AppName|TelegramVersion)$" | head -30 || true
+          dump="$("$bt/aapt2" dump resources "$apk")"
+          echo "$dump" | grep -A8 -E "string/(AppName|TelegramVersion)$" | head -60 || true
+          if ! echo "$dump" | grep -q "Sofian X Power"; then echo "ERROR: developer string missing from APK resources"; exit 1; fi
+          if ! echo "$dump" | grep -q "ECHANGETEC"; then echo "ERROR: app name missing from APK resources"; exit 1; fi
           "$bt/apksigner" verify --print-certs "$apk" | head -12 || true
 
       - uses: actions/upload-artifact@v4

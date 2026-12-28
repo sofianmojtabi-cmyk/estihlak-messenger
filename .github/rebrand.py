@@ -4,7 +4,7 @@ cfg = json.loads(pathlib.Path('rebrand.json').read_text(encoding='utf-8'))
 name = cfg['app_name']
 dev = cfg.get('developer', '')
 about = cfg.get('about_suffix') or '%1$s'
-line = f'{name} · {dev} · unofficial client using the Telegram API · %1$s' if dev else f'{name} · %1$s'
+line = f'{name} · {dev} · Telegram API · %1$s' if dev else f'{name} · %1$s'
 
 root = pathlib.Path('TMessagesProj/src/main/res')
 patched = 0
