@@ -139,7 +139,7 @@ SETPAGE_NEW = '''    public void setPage(@ViewNumber int page, boolean animated,
         }'''
 
 STR_EN = '    <string name="EchangetecNoPaidCode">This number needs a paid code. This app does not support paid codes. Try another number.</string>'
-STR_DA = '    <string name="EchangetecNoPaidCode">هاد الرقم خاصو كود مدفوع. هاد التطبيق ما كيدعمش الكود المدفوع، جرب رقم آخر.</string>'
+STR_DA = '    <string name="EchangetecNoPaidCode">This number needs a paid code. This app does not support paid codes. Try another number.</string>'
 
 
 def add_string(path, line, label):
@@ -157,7 +157,7 @@ def add_string(path, line, label):
 
 patch(LA, SETPAGE_OLD, SETPAGE_NEW, 'login payment guard', sentinel='EchangetecNoPaidCode')
 add_string(STR_DEFAULT, STR_EN, 'default strings')
-add_string(STR_AR, STR_DA, 'Arabic strings')
+add_string(STR_AR, STR_DA, 'Arabic strings (English text; Darija comes from darija.json)')
 
 LRS = ROOT / 'ui/Components/Premium/LimitReachedBottomSheet.java'
 LRS_OLD = 'public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {'
@@ -222,3 +222,41 @@ LC_NEW = '''        // ECHANGETEC: the strings shipped inside the app win over a
         return localizationInternal.getByResName(fallback);'''
 
 patch(LC, LC_OLD, LC_NEW, 'shipped strings take priority', sentinel='the Darija text cannot be replaced')
+
+# --- Darija as its own language entry -------------------------------------
+# The Darija strings live in values-ar-rMA (written by apply_darija.py) and are
+# listed as their own language, so choosing "العربية" still gives stock Arabic.
+LC = ROOT / 'messenger/LocaleController.java'
+AR_BLOCK_OLD = '''        localeInfo = new LocaleInfo();
+        localeInfo.name = "العربية";
+        localeInfo.nameEnglish = "Arabic";
+        localeInfo.shortName = localeInfo.pluralLangCode = "ar";
+        localeInfo.pathToFile = null;
+        localeInfo.builtIn = true;
+        localeInfo.isRtl = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.shortName, localeInfo);'''
+AR_BLOCK_NEW = AR_BLOCK_OLD + '''
+
+        localeInfo = new LocaleInfo();
+        localeInfo.name = "الدارجة المغربية";
+        localeInfo.nameEnglish = "Moroccan Darija";
+        localeInfo.shortName = "ar-MA";
+        localeInfo.pluralLangCode = "ar_MA";
+        localeInfo.pathToFile = null;
+        localeInfo.builtIn = true;
+        localeInfo.isRtl = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.shortName, localeInfo);'''
+
+DEFAULT_OLD = '''            if (lang == null) {
+                lang = "ar";
+            }'''
+DEFAULT_NEW = '''            if (lang == null) {
+                // ECHANGETEC: Darija is the default on first launch. Ordinary Arabic
+                // stays available in the language list as its own entry.
+                lang = "ar-MA";
+            }'''
+
+patch(LC, AR_BLOCK_OLD, AR_BLOCK_NEW, 'Darija language entry', sentinel='الدارجة المغربية')
+patch(LC, DEFAULT_OLD, DEFAULT_NEW, 'Darija as default language', sentinel='lang = "ar-MA";')
