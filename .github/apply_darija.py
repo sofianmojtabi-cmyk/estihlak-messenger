@@ -53,7 +53,11 @@ for key, val in cfg.items():
     pat = re.compile(r'(<string name="%s">)(.*?)(</string>)' % re.escape(key), re.S)
     m = pat.search(s)
     if m:
-        if not same_placeholders(m.group(2), val):
+        # English is the real contract: Arabic singular forms sometimes drop a
+        # numeric placeholder (e.g. "one star"), so accept a Darija line whose
+        # placeholders match the English string too.
+        en_val = en_values.get(key)
+        if not same_placeholders(m.group(2), val) and not (en_val is not None and same_placeholders(en_val, val)):
             skipped.append(key)
             continue
         s = s[:m.start()] + m.group(1) + escape(val) + m.group(3) + s[m.end():]
