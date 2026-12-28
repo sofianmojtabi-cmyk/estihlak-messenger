@@ -1,27 +1,28 @@
-"""Apply the Darija strings over the Arabic locale at build time.
+"""Build the Darija language pack from the stock Arabic one, at build time.
 
-Two kinds of keys are handled:
+Darija is its own language entry ("الدارجة المغربية"), not a rewrite of Arabic.
+So this script:
 
-  bundled  the key already exists in values-ar/strings.xml, so the value is
-           swapped in place. Its format placeholders must match the original
-           exactly, because a mismatch crashes at runtime.
-  added    the key exists only in values/strings.xml, meaning Telegram serves it
-           from its language pack at runtime. The Darija line is appended as a
-           new Arabic entry, so it is compiled into the app and wins over the
-           pack (see the string-lookup change in LocaleController).
+  1. reads the stock values-ar/strings.xml and leaves it untouched, so choosing
+     "العربية" in settings still gives ordinary Arabic;
+  2. writes values-ar-rMA/strings.xml: a full copy of the Arabic file with the
+     Darija lines applied on top;
+  3. for keys that only exist in values/strings.xml (Telegram serves those from
+     its language pack), appends them, so they are compiled into the app.
 
-Either way a line that would render wrong or crash is never shipped: that key
-simply stays in whatever language it had.
-
-Values are escaped for Android resources first: apostrophes and double quotes
-get a backslash, stray ampersands become entities (existing &#123; and &amp;
-forms are left alone).
+A line is only applied when its format placeholders (%1$s, %2$d, ...) match the
+original exactly, because a mismatch crashes at runtime. Anything else keeps the
+Arabic text. Apostrophes and quotes are escaped for Android resources first.
 """
-import json, pathlib, re
+import json, pathlib, re, shutil
 
 cfg = json.loads(pathlib.Path('.github/darija.json').read_text(encoding='utf-8'))
-ar_path = pathlib.Path('TMessagesProj/src/main/res/values-ar/strings.xml')
-en_path = pathlib.Path('TMessagesProj/src/main/res/values/strings.xml')
+res = pathlib.Path('TMessagesProj/src/main/res')
+ar_path = res / 'values-ar/strings.xml'
+en_path = res / 'values/strings.xml'
+out_dir = res / 'values-ar-rMA'
+out_path = out_dir / 'strings.xml'
+
 s = ar_path.read_text(encoding='utf-8')
 en = en_path.read_text(encoding='utf-8')
 
@@ -33,6 +34,7 @@ en_values = dict(re.findall(r'<string name="([^"]+)">(.*?)</string>', en, re.S))
 
 def escape(v):
     v = ENTITY.sub('&amp;', v)
+    v = v.replace('<', '&lt;').replace('>', '&gt;')
     v = v.replace("'", "\\'")
     v = v.replace('"', '\\"')
     return v
@@ -51,7 +53,11 @@ for key, val in cfg.items():
     pat = re.compile(r'(<string name="%s">)(.*?)(</string>)' % re.escape(key), re.S)
     m = pat.search(s)
     if m:
-        if not same_placeholders(m.group(2), val):
+        # English is the real contract: Arabic singular forms sometimes drop a
+        # numeric placeholder (e.g. "one star"), so accept a Darija line whose
+        # placeholders match the English string too.
+        en_val = en_values.get(key)
+        if not same_placeholders(m.group(2), val) and not (en_val is not None and same_placeholders(en_val, val)):
             skipped.append(key)
             continue
         s = s[:m.start()] + m.group(1) + escape(val) + m.group(3) + s[m.end():]
@@ -73,8 +79,9 @@ if appends:
         raise SystemExit('darija: no closing resources tag in values-ar/strings.xml')
     s = s[:i] + '\n'.join(appends) + '\n' + s[i:]
 
-ar_path.write_text(s, encoding='utf-8')
-print('darija: patched %d bundled, added %d new, skipped %d (placeholder mismatch or unknown key)'
-      % (patched, added, len(skipped)))
+out_dir.mkdir(parents=True, exist_ok=True)
+out_path.write_text(s, encoding='utf-8')
+print('darija: values-ar-rMA written with %d Darija lines (%d replaced, %d added), %d skipped'
+      % (patched + added, patched, added, len(skipped)))
 if skipped:
     print('darija: skipped keys:', skipped[:20], '...' if len(skipped) > 20 else '')
