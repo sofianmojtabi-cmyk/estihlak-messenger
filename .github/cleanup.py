@@ -120,3 +120,41 @@ patch(BV, HUAWEI_OLD, HUAWEI_NEW, 'Huawei store link', sentinel='SHOW_OFFICIAL_T
 patch(MC, MC_OLD, MC_NEW, 'premium/stars gates', sentinel='BuildVars.BLOCK_PURCHASES')
 patch(SIA, SIA_OLD, SIA_NEW, 'Stars window guard', sentinel='starsPurchaseAvailable()')
 patch(SA, HELP_OLD, HELP_NEW, 'Settings help section', sentinel='BuildVars.SHOW_OFFICIAL_TELEGRAM_LINKS')
+
+LA = ROOT / 'ui/LoginActivity.java'
+STR_DEFAULT = pathlib.Path('TMessagesProj/src/main/res/values/strings.xml')
+STR_AR = pathlib.Path('TMessagesProj/src/main/res/values-ar/strings.xml')
+
+SETPAGE_OLD = '    public void setPage(@ViewNumber int page, boolean animated, Bundle params, boolean back) {'
+SETPAGE_NEW = '''    public void setPage(@ViewNumber int page, boolean animated, Bundle params, boolean back) {
+        if (page == VIEW_PAY && BuildVars.BLOCK_PURCHASES) {
+            // ECHANGETEC: sign-in never shows a payment screen. Telegram answers a
+            // code request with "payment required" for some numbers; when purchases
+            // are blocked we drop the person back on the number field and say why.
+            page = VIEW_PHONE_INPUT;
+            animated = true;
+            params = null;
+            back = true;
+            needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), getString(R.string.EchangetecNoPaidCode));
+        }'''
+
+STR_EN = '    <string name="EchangetecNoPaidCode">This number needs a paid code. This app does not support paid codes. Try another number.</string>'
+STR_DA = '    <string name="EchangetecNoPaidCode">هاد الرقم خاصو كود مدفوع. هاد التطبيق ما كيدعمش الكود المدفوع، جرب رقم آخر.</string>'
+
+
+def add_string(path, line, label):
+    s = path.read_text(encoding='utf-8')
+    if 'EchangetecNoPaidCode' in s:
+        print('cleanup: %s already applied' % label)
+        return
+    i = s.rfind('</resources>')
+    if i < 0:
+        print('cleanup: ERROR no closing resources tag in %s' % path)
+        sys.exit(1)
+    path.write_text(s[:i] + line + '\n' + s[i:], encoding='utf-8')
+    print('cleanup: added string to %s' % label)
+
+
+patch(LA, SETPAGE_OLD, SETPAGE_NEW, 'login payment guard', sentinel='EchangetecNoPaidCode')
+add_string(STR_DEFAULT, STR_EN, 'default strings')
+add_string(STR_AR, STR_DA, 'Arabic strings')
