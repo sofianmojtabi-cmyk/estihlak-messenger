@@ -175,3 +175,50 @@ LRS_NEW = '''public class LimitReachedBottomSheet extends BottomSheetWithRecycle
     }'''
 
 patch(LRS, LRS_OLD, LRS_NEW, 'limit sheet suppression', sentinel='ECHANGETEC: the limits themselves stay enforced')
+
+LC = ROOT / 'messenger/LocaleController.java'
+LC_OLD = '''        if (BuildVars.USE_CLOUD_STRINGS) {
+            value = localizationExternal.getByResNameOrResId(context, key, stringRes);
+            if (value != null) {
+                return value;
+            }
+
+            value = localizationExternal.getByResName(fallback);
+            if (value != null) {
+                return value;
+            }
+        }
+
+        checkLocalizationInternal();
+        value = localizationInternal.getByResNameOrResId(context, key, stringRes);
+        if (value != null) {
+            return value;
+        }
+
+        return localizationInternal.getByResName(fallback);'''
+
+LC_NEW = '''        // ECHANGETEC: the strings shipped inside the app win over anything Telegram
+        // sends down as a language pack, so the Darija text cannot be replaced by
+        // the standard Arabic pack at runtime. Keys we do not ship still fall back
+        // to the pack below, so the rest of the interface stays translated.
+        checkLocalizationInternal();
+        value = localizationInternal.getByResNameOrResId(context, key, stringRes);
+        if (value != null) {
+            return value;
+        }
+
+        if (BuildVars.USE_CLOUD_STRINGS) {
+            value = localizationExternal.getByResNameOrResId(context, key, stringRes);
+            if (value != null) {
+                return value;
+            }
+
+            value = localizationExternal.getByResName(fallback);
+            if (value != null) {
+                return value;
+            }
+        }
+
+        return localizationInternal.getByResName(fallback);'''
+
+patch(LC, LC_OLD, LC_NEW, 'shipped strings take priority', sentinel='the Darija text cannot be replaced')
