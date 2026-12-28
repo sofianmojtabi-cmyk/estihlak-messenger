@@ -42,6 +42,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: python3 .github/inject.py
 
+      - name: Apply branding
+        run: python3 .github/rebrand.py
+
       - name: Assemble release APK
         run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --console=plain
 
