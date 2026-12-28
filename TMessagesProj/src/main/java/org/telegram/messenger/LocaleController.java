@@ -735,6 +735,9 @@ public class LocaleController {
         try {
             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
             String lang = preferences.getString("language", null);
+            if (lang == null) {
+                lang = "ar";
+            }
             if (lang != null) {
                 currentInfo = getLanguageFromDict(lang);
                 if (currentInfo != null) {

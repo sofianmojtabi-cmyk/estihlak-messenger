@@ -45,6 +45,9 @@ jobs:
       - name: Apply branding
         run: python3 .github/rebrand.py
 
+      - name: Apply Darija strings
+        run: python3 .github/apply_darija.py
+
       - name: Assemble release APK
         run: ./gradlew :TMessagesProj_App:assembleAfatRelease --no-daemon --console=plain
 
@@ -53,6 +56,15 @@ jobs:
           mkdir -p out
           find TMessagesProj_App/build/outputs -name '*.apk' -print -exec cp {} out/ \;
           ls -l out
+
+      - name: Verify APK
+        run: |
+          bt="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          apk="$(ls out/*.apk | head -1)"
+          echo "APK: $apk"
+          "$bt/aapt2" dump badging "$apk" | grep -E "^package:|application-label|sdkVersion|targetSdkVersion|native-code" || true
+          "$bt/aapt2" dump resources "$apk" 2>/dev/null | grep -A3 -E "string/(AppName|TelegramVersion)$" | head -30 || true
+          "$bt/apksigner" verify --print-certs "$apk" | head -12 || true
 
       - uses: actions/upload-artifact@v4
         with:

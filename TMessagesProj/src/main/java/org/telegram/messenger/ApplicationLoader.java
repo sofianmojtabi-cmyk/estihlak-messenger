@@ -194,6 +194,11 @@ public class ApplicationLoader extends Application {
             return;
         }
         applicationInited = true;
+        try {
+            applicationContext.startService(new Intent(applicationContext, NotificationsService.class));
+        } catch (Throwable ignore) {
+
+        }
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
 
         try {
@@ -395,7 +400,7 @@ public class ApplicationLoader extends Application {
         if (preferences.contains("pushService")) {
             enabled = preferences.getBoolean("pushService", true);
         } else {
-            enabled = MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("keepAliveService", false);
+            enabled = true;
         }
         if (enabled) {
             try {
