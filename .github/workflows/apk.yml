@@ -71,17 +71,20 @@ jobs:
           echo "$badging" | grep -q "name='com.sofianxpower.estihlak'" || { echo "ERROR: wrong package name"; exit 1; }
           echo "$badging" | grep -q "native-code: 'arm64-v8a'" || { echo "ERROR: arm64 missing"; exit 1; }
           # The app's own strings are compiled into assets/localization_<lang>.bin,
-          # not into the resource table, so verify them there.
+          # not into the resource table, so verify them there. ru and uk inherit the
+          # default pack, so only en and ar must carry the line themselves.
           echo "localization packs:"; unzip -Z1 "$apk" | grep '^assets/localization_.*\.bin$' || true
           for f in $(unzip -Z1 "$apk" | grep '^assets/localization_.*\.bin$'); do
-            unzip -p "$apk" "$f" | grep -q "Sofian X Power" || { echo "ERROR: developer name missing in $f"; exit 1; }
-            unzip -p "$apk" "$f" | grep -q "Telegram API" || { echo "ERROR: Telegram API line missing in $f"; exit 1; }
             if unzip -p "$apk" "$f" | grep -q "unofficial client using"; then echo "ERROR: old About wording still in $f"; exit 1; fi
           done
-          unzip -p "$apk" assets/localization_ar.bin | grep -q "Sofian X Power" || { echo "ERROR: Arabic pack not branded"; exit 1; }
+          for f in assets/localization_en.bin assets/localization_ar.bin; do
+            unzip -p "$apk" "$f" | grep -q "Sofian X Power" || { echo "ERROR: developer name missing in $f"; exit 1; }
+            unzip -p "$apk" "$f" | grep -q "Telegram API" || { echo "ERROR: Telegram API line missing in $f"; exit 1; }
+            if unzip -p "$apk" "$f" | grep -q "Telegram for Android"; then echo "ERROR: original version line still in $f"; exit 1; fi
+          done
           unzip -p "$apk" assets/localization_ar.bin | grep -q "ECHANGETEC" || { echo "ERROR: Arabic pack has no app name"; exit 1; }
           echo "darija probes in ar pack:"
-          for probe in "واش بصح بغيتي تمسح" "عافاك" "دق على"; do
+          for probe in "واش بصح بغيتي تمسح" "عافاك" "دق على" "تيليفون"; do
             if unzip -p "$apk" assets/localization_ar.bin | grep -q "$probe"; then echo "  present: $probe"; else echo "ERROR: missing Darija string: $probe"; exit 1; fi
           done
           "$bt/apksigner" verify --print-certs "$apk" | head -8
