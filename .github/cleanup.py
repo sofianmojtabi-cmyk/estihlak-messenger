@@ -30,8 +30,8 @@ BV = ROOT / 'messenger/BuildVars.java'
 SA = ROOT / 'ui/SettingsActivity.java'
 SIA = ROOT / 'ui/Stars/StarsIntroActivity.java'
 
-FLAGS_OLD = '    public static boolean IS_BILLING_UNAVAILABLE = true;'
-FLAGS_NEW = '''    public static boolean IS_BILLING_UNAVAILABLE = true;
+FLAGS_OLD = '    public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;'
+FLAGS_NEW = '''    public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
 
     // ECHANGETEC: true hides the whole purchase surface (Premium row and screen,
     // gift row, Stars window, every buy button) because this fork ships no store
