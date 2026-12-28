@@ -158,3 +158,20 @@ def add_string(path, line, label):
 patch(LA, SETPAGE_OLD, SETPAGE_NEW, 'login payment guard', sentinel='EchangetecNoPaidCode')
 add_string(STR_DEFAULT, STR_EN, 'default strings')
 add_string(STR_AR, STR_DA, 'Arabic strings')
+
+LRS = ROOT / 'ui/Components/Premium/LimitReachedBottomSheet.java'
+LRS_OLD = 'public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {'
+LRS_NEW = '''public class LimitReachedBottomSheet extends BottomSheetWithRecyclerListView implements NotificationCenter.NotificationCenterDelegate {
+
+    // ECHANGETEC: the limits themselves stay enforced, but the window that explains
+    // them by selling Premium never opens. Nothing to buy here, so nothing to say.
+    @Override
+    public void show() {
+        if (org.telegram.messenger.BuildVars.BLOCK_PURCHASES
+                && MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+            return;
+        }
+        super.show();
+    }'''
+
+patch(LRS, LRS_OLD, LRS_NEW, 'limit sheet suppression', sentinel='ECHANGETEC: the limits themselves stay enforced')
