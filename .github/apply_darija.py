@@ -34,6 +34,7 @@ en_values = dict(re.findall(r'<string name="([^"]+)">(.*?)</string>', en, re.S))
 
 def escape(v):
     v = ENTITY.sub('&amp;', v)
+    v = v.replace('<', '&lt;').replace('>', '&gt;')
     v = v.replace("'", "\\'")
     v = v.replace('"', '\\"')
     return v
